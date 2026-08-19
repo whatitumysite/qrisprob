@@ -1,0 +1,1019 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>MyWhatitu Cari QRIS Probolinggo</title>
+
+  <!-- ==================== CSS ==================== -->
+  <style>
+    /* ---------- Reset & Base ---------- */
+    *, *::before, *::after {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+    }
+
+    html {
+      scroll-behavior: smooth;
+    }
+
+    body {
+      font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+      background: #f5f7fa;
+      color: #333;
+      line-height: 1.6;
+      overflow-x: hidden;
+    }
+
+    /* ---------- Loading Screen ---------- */
+    #loading-screen {
+      position: fixed;
+      inset: 0;
+      background: #ffffff;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      z-index: 10000;
+      transition: opacity 0.5s ease, visibility 0.5s ease;
+    }
+
+    #loading-screen.hide {
+      opacity: 0;
+      visibility: hidden;
+    }
+
+    .loader {
+      width: 48px;
+      height: 48px;
+      border: 5px solid #e0e0e0;
+      border-top: 5px solid #0ea770;
+      border-radius: 50%;
+      animation: spin 0.8s linear infinite;
+    }
+
+    @keyframes spin {
+      to { transform: rotate(360deg); }
+    }
+
+    .loader-text {
+      margin-top: 16px;
+      font-size: 1rem;
+      color: #555;
+      font-weight: 500;
+    }
+
+    /* ---------- Header (Sticky) ---------- */
+    header {
+      position: sticky;
+      top: 0;
+      z-index: 1000;
+      background: linear-gradient(135deg, #0ea770 0%, #0b8a5e 100%);
+      color: #fff;
+      padding: 20px 16px 16px;
+      text-align: center;
+      box-shadow: 0 2px 12px rgba(0, 0, 0, 0.15);
+    }
+
+    header h1 {
+      font-size: 1.35rem;
+      font-weight: 700;
+      letter-spacing: 0.5px;
+      margin-bottom: 6px;
+    }
+
+    header p {
+      font-size: 0.82rem;
+      opacity: 0.92;
+      max-width: 420px;
+      margin: 0 auto;
+      line-height: 1.5;
+    }
+
+    /* ---------- Search Section ---------- */
+    .search-section {
+      padding: 16px;
+      max-width: 600px;
+      margin: 0 auto;
+    }
+
+    .search-wrapper {
+      position: relative;
+      display: flex;
+      align-items: center;
+      flex: 1;
+      min-width: 0;
+    }
+
+    .search-controls {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .search-icon {
+      position: absolute;
+      left: 14px;
+      font-size: 1.1rem;
+      color: #999;
+      pointer-events: none;
+    }
+
+    #search-input {
+      width: 100%;
+      padding: 14px 44px 14px 42px;
+      font-size: 0.95rem;
+      border: 2px solid #e0e0e0;
+      border-radius: 14px;
+      outline: none;
+      transition: border-color 0.3s ease, box-shadow 0.3s ease;
+      background: #fff;
+    }
+
+    #search-input:focus {
+      border-color: #0ea770;
+      box-shadow: 0 0 0 3px rgba(14, 167, 112, 0.15);
+    }
+
+    #search-input::placeholder {
+      color: #aaa;
+    }
+
+    #clear-btn {
+      position: absolute;
+      right: 12px;
+      background: none;
+      border: none;
+      font-size: 1.3rem;
+      color: #999;
+      cursor: pointer;
+      display: none;
+      padding: 4px;
+      line-height: 1;
+      transition: color 0.2s ease;
+    }
+
+    #clear-btn:hover {
+      color: #e74c3c;
+    }
+
+    #favorites-btn {
+      flex-shrink: 0;
+      min-height: 50px;
+      padding: 0 14px;
+      border: 2px solid #fff;
+      border-radius: 14px;
+      background: rgba(255, 255, 255, 0.16);
+      color: #fff;
+      font-size: 0.82rem;
+      font-weight: 700;
+      cursor: pointer;
+      transition: background 0.2s ease, color 0.2s ease;
+    }
+
+    #favorites-btn:hover,
+    #favorites-btn.active {
+      background: #fff;
+      color: #0b8a5e;
+    }
+
+    /* ---------- Info Bar ---------- */
+    .info-bar {
+      max-width: 600px;
+      margin: 0 auto;
+      padding: 0 16px 8px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 0.82rem;
+      color: #777;
+    }
+
+    .info-bar span {
+      background: #e8f5e9;
+      color: #2e7d32;
+      padding: 4px 12px;
+      border-radius: 20px;
+      font-weight: 600;
+      font-size: 0.78rem;
+    }
+
+    /* ---------- Card Container ---------- */
+    .card-container {
+      max-width: 600px;
+      margin: 0 auto;
+      padding: 0 16px 24px;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+
+    /* ---------- Card ---------- */
+    .card {
+      background: #fff;
+      border-radius: 16px;
+      padding: 18px 18px 16px;
+      box-shadow: 0 2px 10px rgba(0, 0, 0, 0.06);
+      border: 1px solid #f0f0f0;
+      transition: transform 0.25s ease, box-shadow 0.25s ease;
+      animation: fadeInUp 0.4s ease both;
+    }
+
+    .card:hover {
+      transform: translateY(-2px);
+      box-shadow: 0 6px 20px rgba(0, 0, 0, 0.1);
+    }
+
+    @keyframes fadeInUp {
+      from {
+        opacity: 0;
+        transform: translateY(18px);
+      }
+      to {
+        opacity: 1;
+        transform: translateY(0);
+      }
+    }
+
+    .card-name {
+      font-size: 1.05rem;
+      font-weight: 700;
+      color: #1a1a1a;
+      margin-bottom: 8px;
+    }
+
+    .card-heading {
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 12px;
+    }
+
+    .card-heading .card-name {
+      flex: 1;
+    }
+
+    .favorite-btn {
+      flex-shrink: 0;
+      border: 0;
+      background: transparent;
+      color: #b5b5b5;
+      cursor: pointer;
+      font-size: 1.45rem;
+      line-height: 1;
+      padding: 0 2px;
+    }
+
+    .favorite-btn:hover,
+    .favorite-btn.active {
+      color: #f2a900;
+    }
+
+    .favorite-btn.active {
+      text-shadow: 0 1px 3px rgba(242, 169, 0, 0.25);
+    }
+
+    .card-info {
+      font-size: 0.85rem;
+      color: #555;
+      margin-bottom: 5px;
+      display: flex;
+      align-items: flex-start;
+      gap: 6px;
+      line-height: 1.5;
+    }
+
+    .card-info .icon {
+      flex-shrink: 0;
+      width: 18px;
+      text-align: center;
+    }
+
+    .card-dekat {
+      margin-top: 4px;
+      margin-bottom: 12px;
+    }
+
+    .card-dekat-label {
+      font-size: 0.82rem;
+      color: #888;
+      font-weight: 600;
+      display: flex;
+      align-items: center;
+      gap: 5px;
+      margin-bottom: 2px;
+    }
+
+    .card-dekat-value {
+      font-size: 0.85rem;
+      color: #555;
+      padding-left: 23px;
+    }
+
+    .btn-maps {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      background: linear-gradient(135deg, #0ea770, #0b9e6a);
+      color: #fff;
+      text-decoration: none;
+      padding: 10px 18px;
+      border-radius: 10px;
+      font-size: 0.85rem;
+      font-weight: 600;
+      transition: background 0.3s ease, transform 0.2s ease;
+      border: none;
+      cursor: pointer;
+    }
+
+    .btn-maps:hover {
+      background: linear-gradient(135deg, #0b9e6a, #098a5a);
+      transform: scale(1.03);
+    }
+
+    .btn-maps:active {
+      transform: scale(0.98);
+    }
+
+    /* ---------- Empty State ---------- */
+    .empty-state {
+      text-align: center;
+      padding: 48px 16px;
+      animation: fadeInUp 0.4s ease both;
+    }
+
+    .empty-state .emoji {
+      font-size: 3rem;
+      margin-bottom: 12px;
+    }
+
+    .empty-state p {
+      color: #888;
+      font-size: 0.95rem;
+      line-height: 1.6;
+    }
+
+    /* ---------- Back to Top ---------- */
+    #back-to-top {
+      position: fixed;
+      bottom: 24px;
+      right: 20px;
+      width: 46px;
+      height: 46px;
+      border-radius: 50%;
+      background: linear-gradient(135deg, #0ea770, #0b8a5e);
+      color: #fff;
+      border: none;
+      font-size: 1.3rem;
+      cursor: pointer;
+      box-shadow: 0 4px 14px rgba(14, 167, 112, 0.35);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      opacity: 0;
+      visibility: hidden;
+      transform: translateY(10px);
+      transition: opacity 0.3s ease, visibility 0.3s ease, transform 0.3s ease;
+      z-index: 999;
+    }
+
+    #back-to-top.show {
+      opacity: 1;
+      visibility: visible;
+      transform: translateY(0);
+    }
+
+    #back-to-top:hover {
+      transform: translateY(-2px);
+      box-shadow: 0 6px 20px rgba(14, 167, 112, 0.45);
+    }
+
+    /* ---------- Footer ---------- */
+    footer {
+      text-align: center;
+      padding: 24px 16px;
+      font-size: 0.82rem;
+      color: #aaa;
+      border-top: 1px solid #eee;
+      background: #fff;
+      margin-top: 16px;
+    }
+
+    footer strong {
+      color: #0ea770;
+      font-weight: 700;
+    }
+
+    /* ---------- Responsive ---------- */
+    @media (min-width: 768px) {
+      header h1 {
+        font-size: 1.6rem;
+      }
+
+      header p {
+        font-size: 0.9rem;
+      }
+
+      .card {
+        padding: 22px 24px 20px;
+      }
+    }
+
+    @media (min-width: 1024px) {
+      header {
+        padding: 24px 20px 20px;
+      }
+
+      header h1 {
+        font-size: 1.75rem;
+      }
+    }
+  /* Tombol Daftarkan Diri */
+.btn-daftar-trigger {
+  margin-top: 12px;
+  background: #fff;
+  color: #0ea770;
+  border: none;
+  padding: 8px 18px;
+  border-radius: 20px;
+  font-weight: 700;
+  font-size: 0.85rem;
+  cursor: pointer;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.1);
+  transition: transform 0.2s ease, background 0.2s ease;
+  text-decoration: none;
+  display: inline-block;
+}
+
+.btn-daftar-trigger:hover {
+  transform: scale(1.05);
+  background: #f0fdf4;
+}
+
+    /* ---------- Iklan Instagram ---------- */
+    .ad-list {
+      max-width: 600px;
+      margin: 0 auto;
+      padding: 0 16px 24px;
+    }
+
+    .ad-list-title {
+      margin: 8px 0 12px;
+      color: #666;
+      font-size: 0.9rem;
+      font-weight: 700;
+    }
+
+    .ad-item {
+      background: #fff;
+      border: 1px solid #eee;
+      border-radius: 12px;
+      margin-bottom: 14px;
+      padding: 10px;
+      box-shadow: 0 2px 8px rgba(0, 0, 0, 0.05);
+    }
+
+    .ad-item-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 8px;
+      color: #777;
+      font-size: 0.78rem;
+    }
+
+    .ad-percent {
+      color: #0b8a5e;
+      font-weight: 700;
+    }
+
+    .ad-item blockquote,
+    .ad-popup blockquote {
+      margin: 0 auto !important;
+      min-width: 0 !important;
+      width: 100% !important;
+    }
+
+    .ad-popup {
+      position: fixed;
+      right: 16px;
+      bottom: 18px;
+      width: min(390px, calc(100vw - 32px));
+      max-height: min(620px, calc(100vh - 36px));
+      overflow: auto;
+      padding: 10px;
+      background: #fff;
+      border: 1px solid #e7e7e7;
+      border-radius: 14px;
+      box-shadow: 0 8px 28px rgba(0, 0, 0, 0.2);
+      z-index: 1100;
+      animation: fadeInUp 0.35s ease both;
+    }
+
+    .ad-popup[hidden] {
+      display: none;
+    }
+
+    .ad-popup-close {
+      position: absolute;
+      top: 6px;
+      right: 8px;
+      width: 30px;
+      height: 30px;
+      border: 0;
+      border-radius: 50%;
+      background: #fff;
+      color: #555;
+      font-size: 1.1rem;
+      cursor: pointer;
+      box-shadow: 0 1px 6px rgba(0, 0, 0, 0.15);
+      z-index: 1;
+    }
+
+    .ad-popup-label {
+      margin: 2px 34px 8px 2px;
+      color: #777;
+      font-size: 0.78rem;
+    }
+
+    @media (max-width: 420px) {
+      .search-controls {
+        align-items: stretch;
+      }
+
+      #favorites-btn {
+        padding: 0 10px;
+        font-size: 0.75rem;
+      }
+    }
+
+  </style>
+</head>
+<body>
+
+  <!-- ==================== Loading Screen ==================== -->
+  <div id="loading-screen">
+    <div class="loader"></div>
+    <p class="loader-text">Memuat data...</p>
+  </div>
+
+<header>
+  <h1>MyWhatitu Cari QRIS Probolinggo</h1>
+  <p>Cari tempat yang menerima pembayaran QRIS di Kota Probolinggo dengan mudah bersama MyWhatitu.</p>
+  
+  <!--  -->
+  <a href="https://form.svhrt.com/6a845a678460ea85044d0fbc" target="_blank" rel="noopener noreferrer" class="btn-daftar-trigger">
+    ➕ Daftarkan Usaha Anda
+  </a>
+
+  <!-- ==================== Search ==================== -->
+  <div class="search-section">
+    <div class="search-controls">
+      <div class="search-wrapper">
+        <span class="search-icon">🔍</span>
+        <input
+          type="text"
+          id="search-input"
+          placeholder="Cari nama toko, jalan, kategori, atau daerah..."
+          autocomplete="off"
+        >
+        <button id="clear-btn" title="Hapus pencarian">✕</button>
+      </div>
+      <button id="favorites-btn" type="button" aria-pressed="false" title="Tampilkan tempat favorit">
+        ☆ Favorit (0)
+      </button>
+    </div>
+  </div>
+</header>
+
+  <!-- ==================== Info Bar ==================== -->
+  <div class="info-bar">
+    <p id="result-info">Menampilkan semua tempat</p>
+    <span id="total-count">0 tempat</span>
+  </div>
+
+  <!-- ==================== Card Container ==================== -->
+  <div class="card-container" id="card-container">
+    <!-- Card akan dirender oleh JavaScript -->
+  </div>
+
+  <section class="ad-list" aria-label="Iklan Instagram">
+    <h2 class="ad-list-title">Info usaha pilihan</h2>
+    <div id="ad-list-container"></div>
+  </section>
+
+  <aside class="ad-popup" id="ad-popup" hidden aria-label="Iklan Instagram">
+    <button class="ad-popup-close" id="ad-popup-close" type="button" aria-label="Tutup iklan">✕</button>
+    <p class="ad-popup-label">Iklan usaha pilihan</p>
+    <div id="ad-popup-content"></div>
+  </aside>
+
+  <!-- ==================== Back to Top ==================== -->
+  <button id="back-to-top" title="Kembali ke atas">↑</button>
+
+  <!-- ==================== Footer ==================== -->
+  <footer>
+    &copy; <strong>MyWhatitu Helper</strong>
+  </footer>
+
+  <!-- ==================== JavaScript ==================== -->
+  <script>
+    // =====================================================
+    // DATA TOKO
+    // =====================================================
+    // Tambahkan data baru di sini.
+    // Format setiap data:
+    //   {
+    //     nama: "Nama Toko",
+    //     alamat: "Alamat lengkap",
+    //     dekat: "Lokasi terdekat / landmark",
+    //     maps: "https://maps.google.com/..."
+    //   }
+    //
+    // Data akan otomatis diurutkan A–Z berdasarkan nama,
+    // otomatis ditampilkan, dan otomatis bisa dicari.
+    // Anda TIDAK perlu mengubah HTML atau CSS.
+    // =====================================================
+
+    const dataToko = [
+      {
+        nama: "Sop Duren Bromo Probolinggo (Makanan dan Minuman)",
+        alamat: "Jl. Supriadi, Tisnonegaran, Kec. Kanigaran, Kota Probolinggo, Jawa Timur 67213",
+        dekat: "Dekat Eratex",
+        maps: "https://maps.app.goo.gl/S4ohJi6okTvfS5NU7"
+      },
+      {
+        nama: "Bengkel Pahlawan Motor (Bengkel)",
+        alamat: "Jl. Pahlawan No.14, Tisnonegaran, Kec. Kanigaran, Kota Probolinggo, Jawa Timur 67211",
+        dekat: "Jalan Pahlawan",
+        maps: "https://maps.app.goo.gl/UbHTsYfxnms1fsZS7"
+      },
+      {
+        nama: "Geprek Bromo (Makanan dan Minuman)",
+        alamat: "Jl. Letjen Sutoyo, Tisnonegaran, Kec. Kanigaran, Kota Probolinggo, Jawa Timur 67223",
+        dekat: "Dekat Ungup-Ungup",
+        maps: "https://maps.app.goo.gl/hWhCHZdh4tNxPY3DA"
+      },
+      {
+        nama: "KDS-Karunia Damai Sejahtera (Swalayan)",
+        alamat: "Jl. Dr.Sutomo No.60A, Tisnonegaran, Kec. Kanigaran, Kota Probolinggo, Jawa Timur 67217",
+        dekat: "Jl Dr.Sutomo",
+        maps: "https://maps.app.goo.gl/KmeeZep1yanXexvk8"
+      },
+      {
+        nama: "Babahaji FriedChicken (Makanan dan Minuman)",
+        alamat: "Jl. Gubernur Suryo, Kanigaran, Kec. Kanigaran, Kota Probolinggo, Jawa Timur 67212",
+        dekat: "Ungup-ungup",
+        maps: "https://maps.app.goo.gl/qs3DVFi6VgAu3pYt6"
+      },
+      {
+        nama: "Master Phone 1 (Servis Handphone)",
+        alamat: "Jl. Hos Cokroaminoto Gg. IX No.3, Kanigaran, Kec. Kanigaran, Kota Probolinggo, Jawa Timur 67214",
+        dekat: "Cokro",
+        maps: "https://maps.app.goo.gl/cLbkmfhTisp6reRv9"
+      },
+      {
+        nama: "MealBox (Makanan dan Minuman)",
+        alamat: "Jl. R.A. Kartini No.68, Sukabumi, Kec. Mayangan, Kota Probolinggo, Jawa Timur 67219",
+        dekat: "Stadion",
+        maps: "https://maps.app.goo.gl/2iuYdanjqpp9Uhdn7"
+      },
+      {
+        nama: "Kantor Pos Probolinggo (Jasa Pengiriman/Paket)",
+        alamat: "Jl. Suroyo No.33, Tisnonegaran, Kec. Mayangan, Kota Probolinggo, Jawa Timur 67211",
+        dekat: "Alun-alun",
+        maps: "https://maps.app.goo.gl/zzpnGxbZzXFSRjxMA"
+      }
+      // =========================================================
+      // ➕ TAMBAHKAN DATA BARU DI BAWAH INI (sebelum kurung siku penutup)
+      // Contoh:
+      // ,{
+      //   nama: "Nama Toko Baru",
+      //   alamat: "Alamat toko baru",
+      //   dekat: "Landmark terdekat",
+      //   maps: "https://maps.google.com/?q=..."
+      // }
+      // =========================================================
+    ];
+
+
+    // =====================================================
+    // ELEMEN DOM
+    // =====================================================
+    const searchInput     = document.getElementById('search-input');
+    const clearBtn        = document.getElementById('clear-btn');
+    const cardContainer   = document.getElementById('card-container');
+    const resultInfo      = document.getElementById('result-info');
+    const totalCount      = document.getElementById('total-count');
+    const backToTopBtn    = document.getElementById('back-to-top');
+    const loadingScreen   = document.getElementById('loading-screen');
+    const favoritesBtn    = document.getElementById('favorites-btn');
+    const adListContainer = document.getElementById('ad-list-container');
+    const adPopup         = document.getElementById('ad-popup');
+    const adPopupContent  = document.getElementById('ad-popup-content');
+    const adPopupClose    = document.getElementById('ad-popup-close');
+
+    const iklanInstagram = [
+      { percent: 10, url: 'https://www.instagram.com/p/Db0BTfqRriF/' },
+      { percent: 10, url: 'https://www.instagram.com/p/DXT-fPlEk1V/' },
+      { percent: 10, url: 'https://www.instagram.com/p/Db0Y8SOIMlL/' }
+    ];
+
+    var lazyBatchSize = 6;
+    var lazyRenderIndex = 0;
+    var lazyObserver;
+    var hanyaFavorit = false;
+    var favoritesStorageKey = 'mywhatituqris-favorites';
+    var favoritMaps = ambilFavorit();
+
+    function ambilFavorit() {
+      try {
+        var tersimpan = JSON.parse(localStorage.getItem(favoritesStorageKey) || '[]');
+        return Array.isArray(tersimpan) ? tersimpan.filter(function(maps) {
+          return typeof maps === 'string';
+        }) : [];
+      } catch (error) {
+        return [];
+      }
+    }
+
+    function simpanFavorit() {
+      try {
+        localStorage.setItem(favoritesStorageKey, JSON.stringify(favoritMaps));
+      } catch (error) {
+        // Favorit tetap aktif selama halaman ini terbuka jika storage tidak tersedia.
+      }
+    }
+
+    function itemFavorit(item) {
+      return favoritMaps.indexOf(item.maps) !== -1;
+    }
+
+    function updateFavoritesButton() {
+      favoritesBtn.textContent = (hanyaFavorit ? '★' : '☆') + ' Favorit (' + favoritMaps.length + ')';
+      favoritesBtn.classList.toggle('active', hanyaFavorit);
+      favoritesBtn.setAttribute('aria-pressed', String(hanyaFavorit));
+    }
+
+    function toggleFavorit(item) {
+      var favoriteIndex = favoritMaps.indexOf(item.maps);
+      if (favoriteIndex === -1) {
+        favoritMaps.push(item.maps);
+      } else {
+        favoritMaps.splice(favoriteIndex, 1);
+      }
+      simpanFavorit();
+      updateFavoritesButton();
+      prosesSearch();
+    }
+
+
+    // =====================================================
+    // FUNGSI: Urutkan data berdasarkan nama (A–Z)
+    // =====================================================
+    function urutkanData(data) {
+      return data.sort(function(a, b) {
+        return a.nama.localeCompare(b.nama, 'id');
+      });
+    }
+
+
+    // =====================================================
+    // FUNGSI: Buat HTML card dari satu item data
+    // =====================================================
+    function buatCard(item, index) {
+      var card = document.createElement('div');
+      card.className = 'card';
+      // Animasi delay berdasarkan urutan
+      card.style.animationDelay = (index * 0.06) + 's';
+
+      card.innerHTML =
+        '<div class="card-heading">' +
+          '<div class="card-name">' + escapeHtml(item.nama) + '</div>' +
+          '<button class="favorite-btn' + (itemFavorit(item) ? ' active' : '') + '" type="button" aria-label="' + (itemFavorit(item) ? 'Hapus dari favorit' : 'Tambah ke favorit') + '" aria-pressed="' + itemFavorit(item) + '">' +
+            (itemFavorit(item) ? '★' : '☆') +
+          '</button>' +
+        '</div>' +
+        '<div class="card-info">' +
+          '<span class="icon">📍</span>' +
+          '<span>' + escapeHtml(item.alamat) + '</span>' +
+        '</div>' +
+        '<div class="card-dekat">' +
+          '<div class="card-dekat-label">' +
+            '<span class="icon">📌</span> Dekat:' +
+          '</div>' +
+          '<div class="card-dekat-value">' + escapeHtml(item.dekat) + '</div>' +
+        '</div>' +
+        '<a class="btn-maps" href="' + escapeHtml(item.maps) + '" target="_blank" rel="noopener noreferrer">' +
+          '📍 Buka di Google Maps' +
+        '</a>';
+
+      var favoriteBtn = card.querySelector('.favorite-btn');
+      favoriteBtn.addEventListener('click', function() {
+        toggleFavorit(item);
+      });
+
+      return card;
+    }
+
+
+    // =====================================================
+    // FUNGSI: Escape HTML untuk keamanan
+    // =====================================================
+    function escapeHtml(text) {
+      var div = document.createElement('div');
+      div.appendChild(document.createTextNode(text));
+      return div.innerHTML;
+    }
+
+
+    // =====================================================
+    // FUNGSI: Render semua card
+    // =====================================================
+    function renderCards(data, append) {
+      if (!append) {
+        lazyRenderIndex = 0;
+        cardContainer.innerHTML = '';
+      }
+
+      if (data.length === 0) {
+        cardContainer.innerHTML = '';
+        lazyRenderIndex = 0;
+        var empty = document.createElement('div');
+        empty.className = 'empty-state';
+        empty.innerHTML =
+          '<div class="emoji">😔</div>' +
+          '<p>Maaf, tempat yang Anda cari belum tersedia.</p>';
+        cardContainer.appendChild(empty);
+        return;
+      }
+
+      var nextIndex = Math.min(lazyRenderIndex + lazyBatchSize, data.length);
+      for (var i = lazyRenderIndex; i < nextIndex; i++) {
+        cardContainer.appendChild(buatCard(data[i], i));
+      }
+      lazyRenderIndex = nextIndex;
+
+      if (lazyRenderIndex >= data.length) {
+        return;
+      }
+
+      if (lazyObserver) {
+        lazyObserver.disconnect();
+      }
+      var loader = document.createElement('div');
+      loader.className = 'lazy-sentinel';
+      loader.setAttribute('aria-hidden', 'true');
+      cardContainer.appendChild(loader);
+      lazyObserver = new IntersectionObserver(function(entries) {
+        if (entries[0].isIntersecting) {
+          loader.remove();
+          renderCards(data, true);
+        }
+      }, { rootMargin: '300px' });
+      lazyObserver.observe(loader);
+    }
+
+    function renderAds() {
+      var sortedAds = iklanInstagram.slice().sort(function(a, b) {
+        return b.percent - a.percent;
+      });
+      var randomAd = sortedAds[Math.floor(Math.random() * sortedAds.length)];
+
+      function embed(ad) {
+        return '<blockquote class="instagram-media" data-instgrm-permalink="' + ad.url + '" data-instgrm-version="14"></blockquote>';
+      }
+
+      adListContainer.innerHTML = sortedAds.map(function(ad) {
+        return '<article class="ad-item">' +
+          '<div class="ad-item-header"><span>Instagram</span><span class="ad-percent">Prioritas: ' + ad.percent + '%</span></div>' +
+          embed(ad) +
+          '</article>';
+      }).join('');
+      adPopupContent.innerHTML = embed(randomAd);
+      adPopup.hidden = false;
+
+      var instagramScript = document.createElement('script');
+      instagramScript.async = true;
+      instagramScript.src = 'https://www.instagram.com/embed.js';
+      document.body.appendChild(instagramScript);
+    }
+
+    // =====================================================
+    // FUNGSI: Filter data berdasarkan kata kunci
+    // =====================================================
+    function filterData(keyword) {
+      var kata = keyword.toLowerCase().trim();
+      var hasil = dataTokoSorted.filter(function(item) {
+        var cocokKata = kata === '' ||
+          item.nama.toLowerCase().indexOf(kata) !== -1 ||
+          item.alamat.toLowerCase().indexOf(kata) !== -1 ||
+          item.dekat.toLowerCase().indexOf(kata) !== -1;
+        var cocokFavorit = !hanyaFavorit || itemFavorit(item);
+        return cocokKata && cocokFavorit;
+      });
+
+      return hasil;
+    }
+
+
+    // =====================================================
+    // FUNGSI: Update info bar
+    // =====================================================
+    function updateInfo(hasilFilter, isSearching) {
+      totalCount.textContent = hasilFilter.length + ' tempat';
+
+      if (hanyaFavorit) {
+        resultInfo.textContent = 'Tempat favorit';
+      } else if (isSearching) {
+        resultInfo.textContent = 'Hasil pencarian';
+      } else {
+        resultInfo.textContent = 'Menampilkan semua tempat';
+      }
+    }
+
+
+    // =====================================================
+    // FUNGSI: Proses pencarian (dipanggil saat mengetik)
+    // =====================================================
+    function prosesSearch() {
+      var keyword = searchInput.value;
+      var isSearching = keyword.trim().length > 0;
+
+      // Tampilkan / sembunyikan tombol hapus
+      clearBtn.style.display = isSearching ? 'block' : 'none';
+
+      // Filter dan render
+      var hasil = filterData(keyword);
+      renderCards(hasil);
+      updateInfo(hasil, isSearching);
+    }
+
+
+    // =====================================================
+    // EVENT: Input pencarian (real-time)
+    // =====================================================
+    searchInput.addEventListener('input', prosesSearch);
+
+
+    // =====================================================
+    // EVENT: Tombol hapus pencarian
+    // =====================================================
+    clearBtn.addEventListener('click', function() {
+      searchInput.value = '';
+      clearBtn.style.display = 'none';
+      prosesSearch();
+      searchInput.focus();
+    });
+
+    favoritesBtn.addEventListener('click', function() {
+      hanyaFavorit = !hanyaFavorit;
+      updateFavoritesButton();
+      prosesSearch();
+    });
+
+    adPopupClose.addEventListener('click', function() {
+      adPopup.hidden = true;
+    });
+
+
+    // =====================================================
+    // EVENT: Tombol Back to Top
+    // =====================================================
+    backToTopBtn.addEventListener('click', function() {
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    });
+
+    // Tampilkan / sembunyikan tombol berdasarkan posisi scroll
+    window.addEventListener('scroll', function() {
+      if (window.scrollY > 300) {
+        backToTopBtn.classList.add('show');
+      } else {
+        backToTopBtn.classList.remove('show');
+      }
+    });
+
+
+    // =====================================================
+    // INISIALISASI: Urutkan data dan render pertama kali
+    // =====================================================
+    var dataTokoSorted = urutkanData(dataToko);
+    updateFavoritesButton();
+
+    // Simulasi loading singkat lalu tampilkan konten
+    window.addEventListener('load', function() {
+      // Render card
+      renderCards(dataTokoSorted, false);
+      updateInfo(dataTokoSorted, false);
+      renderAds();
+
+      // Hilangkan loading screen
+      setTimeout(function() {
+        loadingScreen.classList.add('hide');
+      }, 600);
+    });
+  </script>
+
+</body>
+</html>
